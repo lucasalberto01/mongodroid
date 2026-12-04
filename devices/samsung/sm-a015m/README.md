@@ -13,6 +13,30 @@ O setup verifica por SHA-256 o BL, o boot stock e o `vendor.img` extraído
 do AP. A imagem Vendor extraída direto da ROM tem hash diferente do dump
 da bancada, listado abaixo.
 
+## Entrar no Download Mode
+
+Estas instruções são para o **Galaxy A01 SM-A015M** com bootloader já
+desbloqueado. Faça backup antes da gravação.
+
+1. Desligue o aparelho e desconecte o cabo USB.
+2. Segure **Volume + e Volume −** ao mesmo tempo e, sem soltar, conecte o
+   cabo USB ao computador.
+3. Quando aparecer a tela de aviso, solte os botões e siga a opção indicada
+   na tela para continuar no **Download Mode**.
+
+## Gravar pelo Odin
+
+1. No Windows, abra o Odin e confirme que o aparelho aparece em **ID:COM**.
+2. Em **AP**, carregue `artifacts\Mongodroid_SM-A015M_A015MUBS5CWI3_AP.tar`.
+   Deixe **BL**, **CP** e **CSC** vazios. Os arquivos AP e BL da ROM
+   original são insumos do build.
+3. Mantenha **Re-Partition** e **Auto Reboot** desmarcados. Clique em
+   **Start** e aguarde sem desconectar o cabo. Quando aparecer **PASS**,
+   reinicie manualmente e confira se o Mongodroid inicia.
+
+Para repor o boot original, entre novamente no Download Mode e use
+`artifacts\stock-boot-restore.tar` no campo **AP**, em uma gravação separada.
+
 ## Preparar insumos manualmente
 
 1. Obtenha o pacote stock para o modelo e revisão acima. Com `mkbootimg`

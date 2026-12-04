@@ -43,13 +43,13 @@ Depois de `BUILD OK`, confira os arquivos em `artifacts/`:
 
 | Arquivo | Uso |
 |---|---|
-| `mongodroid-a01-odin.tar` | Gravar o boot do Mongodroid no campo **AP** |
+| `Mongodroid_SM-A015M_A015MUBS5CWI3_AP.tar` | Gravar o boot do Mongodroid no campo **AP** |
 | `stock-boot-restore.tar` | Restaurar o boot original pelo mesmo campo **AP**, se necessário |
 | `mongodroid-a01.img` | Imagem bruta gerada pelo build |
 
 1. Desligue o A01 e entre no **Download Mode**. Com o telefone desligado, mantenha **Volume +** e **Volume −** pressionados ao conectar o cabo USB ao PC. Na tela de confirmação, siga a opção indicada para continuar no Download Mode.
 2. Abra o Odin e confirme que o aparelho foi reconhecido em **ID:COM**.
-3. Em **AP**, selecione apenas `artifacts\mongodroid-a01-odin.tar`. Deixe **BL**, **CP** e **CSC** vazios e mantenha **Re-Partition** e **Auto Reboot** desmarcados.
+3. Em **AP**, selecione apenas `artifacts\Mongodroid_SM-A015M_A015MUBS5CWI3_AP.tar`. Deixe **BL**, **CP** e **CSC** vazios e mantenha **Re-Partition** e **Auto Reboot** desmarcados.
 4. Clique em **Start** e aguarde o resultado sem desconectar o cabo. Se aparecer **PASS**, reinicie o aparelho manualmente e confira se o Mongodroid inicia. Se o Odin rejeitar a gravação, anote o erro antes de tentar novamente.
 
 `make test` verifica o conteúdo da imagem no computador; o primeiro boot é a confirmação no aparelho. O TAR de restauração repõe a partição de boot, não substitui um backup completo.
@@ -62,6 +62,18 @@ Depois de `BUILD OK`, confira os arquivos em `artifacts/`:
 | `.\make.ps1 clean-setup` | `make clean-setup` | Tudo acima e `local/`, incluindo dependências baixadas, insumos extraídos e relatórios de coleta |
 
 Para repetir do zero, rode `.\make.ps1 clean-setup` e depois `.\make.ps1` para selecionar a ROM novamente, ou repita o comando com `-RomDir`. Se quiser conservar o TAR de restauração ou algum log, copie-o para fora dessas pastas antes da limpeza.
+
+### Para que serve `local/`?
+
+O setup cria `local/` automaticamente para guardar os **insumos reutilizados pelos builds**:
+
+| Pasta | Conteúdo |
+|---|---|
+| `local/tools/` | Toolchain ARM e dependências, como musl, QuickJS e as ferramentas de extração |
+| `local/samsung/sm-a015m/` | Boot original, kernel, DTB, `vendor.img` e firmware Wi-Fi extraídos da ROM |
+| `local/probes/` | Relatórios de coleta, se você rodar a ferramenta de diagnóstico |
+
+`local/` é ignorada pelo Git. Os arquivos originais `AP` e `BL` ficam fora dela; a imagem e os TARs para o Odin saem em `artifacts/`. `clean` mantém `local/`; `clean-setup` a apaga. Se ela estiver vazia, `.\make.ps1` pede a ROM e prepara os insumos novamente.
 
 | Pasta | Conteúdo |
 |---|---|

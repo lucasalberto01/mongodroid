@@ -4,11 +4,9 @@ export ROM_DIR
 
 build:
 ifneq ($(strip $(ROM_DIR)),)
-	bash build/setup.sh "$$ROM_DIR"
-endif
+	bash build/setup.sh --build "$$ROM_DIR"
+else
 	bash build/build_all.sh
-ifneq ($(strip $(ROM_DIR)),)
-	bash build/prepare_artifacts.sh
 endif
 
 setup:

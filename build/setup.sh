@@ -1,6 +1,49 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+build_after_setup=false
+if [[ ${1:-} == --build ]]; then
+  build_after_setup=true
+  shift
+fi
+
+if [[ $# -gt 0 && $1 != --check-rom ]]; then
+  if [[ $# == 1 && -d $1 ]]; then
+    shopt -s nullglob
+    ap_files=("$1"/AP_*.tar.md5)
+    bl_files=("$1"/BL_*.tar.md5)
+    if [[ ${#ap_files[@]} == 1 && ${#bl_files[@]} == 1 ]]; then
+      set -- "${ap_files[0]}" "${bl_files[0]}"
+    fi
+  fi
+  if [[ $# != 2 || ! -f $1 || ! -f $2 ||
+        ! ${1##*/} =~ ^AP_([A-Z0-9]+)_.*\.tar\.md5$ ]]; then
+    echo "Informe um AP e um BL originais, ou uma pasta com exatamente um de cada." >&2
+    exit 2
+  fi
+  revision=${BASH_REMATCH[1]}
+  if [[ ${2##*/} != BL_"$revision"_*.tar.md5 ]]; then
+    echo "AP e BL precisam pertencer à mesma revisão da ROM: $revision." >&2
+    exit 2
+  fi
+  matched=
+  for candidate in devices/samsung/*/profile.sh; do
+    if (source "$candidate"; [[ ${samsung_firmware:-} == "$revision" ]]); then
+      matched=${candidate#devices/}
+      matched=${matched%/profile.sh}
+      break
+    fi
+  done
+  if [[ -z $matched ]]; then
+    echo "ROM Samsung $revision sem perfil de build. Veja docs/porting.md." >&2
+    exit 2
+  fi
+  if [[ -n ${HELLO_DEVICE:-} && $HELLO_DEVICE != "$matched" ]]; then
+    echo "A ROM $revision corresponde a $matched, não a $HELLO_DEVICE." >&2
+    exit 2
+  fi
+  export HELLO_DEVICE=$matched
+fi
 source build/profile.sh
 
 if [[ ! -f "$device_dir/setup-rom.sh" ]]; then
@@ -114,3 +157,8 @@ if ! bash "$device_dir/setup-rom.sh" --check; then
   bash "$device_dir/setup-rom.sh" "$@"
 fi
 echo "Setup concluído para $profile."
+if $build_after_setup; then
+  flock -u 9
+  bash build/build_all.sh
+  bash build/prepare_artifacts.sh
+fi

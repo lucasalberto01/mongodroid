@@ -89,4 +89,7 @@ kernel, DTB e ramdisk byte a byte e lista o conteúdo do ramdisk. A última
 etapa de empacotamento é opcional: `bash build/prepare_artifacts.sh`
 gera os TARs Odin do sistema e de restauração stock.
 
+Para colocar o Galaxy A01 em Download Mode e carregar o TAR correto no
+campo **AP**, siga o [guia do Odin para o A01](../devices/samsung/sm-a015m/README.md#entrar-no-download-mode).
+
 Veja também [build individual dos apps](apps.md) e [port para outro aparelho](porting.md).

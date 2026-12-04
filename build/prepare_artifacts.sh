@@ -8,7 +8,7 @@ if [[ $profile != samsung/* ]]; then
   exit 1
 fi
 cd artifacts
-odin_name="${image_name%.img}-odin.tar"
+odin_name="${odin_name:-${image_name%.img}_AP.tar}"
 
 stage=$(mktemp -d)
 trap 'rm -f -- "$stage/boot.img"; rmdir -- "$stage"' EXIT
