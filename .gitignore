@@ -1,0 +1,11 @@
+# Generated boot images, binaries, and build dependencies
+/artifacts/
+/local/
+/apps/*.hlapp
+/apps/doom/doom-arm32
+/apps/doom/LICENSE
+
+# Local diagnostics and Python bytecode
+/logs/
+__pycache__/
+*.py[cod]

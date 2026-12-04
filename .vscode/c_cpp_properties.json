@@ -1,0 +1,33 @@
+{
+  "env": {
+    "headers": "${env:LOCALAPPDATA}/Mongodroid/IntelliSense"
+  },
+  "configurations": [
+    {
+      "name": "Mongodroid ARM32",
+      "compilerPath": "",
+      "intelliSenseMode": "linux-gcc-arm",
+      "cStandard": "gnu11",
+      "defines": [
+        "_GNU_SOURCE",
+        "CONFIG_CRYPTO_INTERNAL",
+        "__ATOMIC_RELAXED=0",
+        "__ATOMIC_CONSUME=1",
+        "__ATOMIC_ACQUIRE=2",
+        "__ATOMIC_RELEASE=3",
+        "__ATOMIC_ACQ_REL=4",
+        "__ATOMIC_SEQ_CST=5"
+      ],
+      "includePath": [
+        "${workspaceFolder}/src",
+        "${workspaceFolder}/artifacts/work",
+        "${headers}/quickjs",
+        "${headers}/wpa",
+        "${headers}/wpa/utils",
+        "${headers}/gcc",
+        "${headers}/musl"
+      ]
+    }
+  ],
+  "version": 4
+}

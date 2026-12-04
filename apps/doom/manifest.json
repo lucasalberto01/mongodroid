@@ -1,0 +1,6 @@
+{
+  "id": "doom",
+  "name": "Doom",
+  "type": "module",
+  "entry": "main.js"
+}

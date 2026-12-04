@@ -1,0 +1,6 @@
+{
+  "id": "mini-http",
+  "name": "Mini Postman",
+  "type": "module",
+  "entry": "main.js"
+}

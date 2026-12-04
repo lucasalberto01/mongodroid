@@ -1,0 +1,10 @@
+{
+  "id": "calculadora",
+  "name": "Calculadora",
+  "type": "module",
+  "version": "1.0.1",
+  "author": "Mongodroid",
+  "description": "Calculadora básica",
+  "entry": "main.js",
+  "icon": "icon.png"
+}

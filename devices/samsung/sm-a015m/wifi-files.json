@@ -1,0 +1,20 @@
+{
+  "vendor": [
+    "/lib/modules/pronto_wlan.ko",
+    "/firmware/wlan/prima/WCNSS_qcom_wlan_nv.bin",
+    "/firmware/wlan/prima/WCNSS_cfg.dat",
+    "/firmware/wlan/prima/WCNSS_qcom_cfg.ini"
+  ],
+  "firmware": [
+    "wcnss.mdt",
+    "wcnss.b00",
+    "wcnss.b01",
+    "wcnss.b02",
+    "wcnss.b04",
+    "wcnss.b06",
+    "wcnss.b09",
+    "wcnss.b10",
+    "wcnss.b11",
+    "wcnss.b12"
+  ]
+}

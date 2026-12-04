@@ -1,0 +1,6 @@
+{
+  "id": "notes",
+  "name": "Notes",
+  "type": "module",
+  "entry": "main.js"
+}

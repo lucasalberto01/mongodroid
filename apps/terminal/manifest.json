@@ -1,0 +1,6 @@
+{
+  "id": "terminal",
+  "name": "Terminal",
+  "type": "module",
+  "entry": "main.js"
+}
