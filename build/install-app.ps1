@@ -14,8 +14,8 @@ if (-not (Test-Path $App)) {
 }
 
 $fileSize = (Get-Item $App).Length
-if ($fileSize -lt 1 -or $fileSize -gt 1048576) {
-    throw 'App package must be between 1 byte and 1 MiB.'
+if ($fileSize -lt 1 -or $fileSize -gt 33554432) {
+    throw 'App package must be between 1 byte and 32 MiB.'
 }
 $bytes = [System.IO.File]::ReadAllBytes($App)
 
@@ -29,6 +29,7 @@ $serial.WriteTimeout = 5000
 
 try {
     $serial.Open()
+    $serial.DiscardInBuffer()
     
     # Send push-app command with size
     $serial.WriteLine("push-app $fileSize")
@@ -41,7 +42,10 @@ try {
     }
     
     Write-Host 'Uploading...'
-    $serial.Write($bytes, 0, $bytes.Length)
+    $chunkSize = 65536
+    for ($offset = 0; $offset -lt $bytes.Length; $offset += $chunkSize) {
+        $serial.Write($bytes, $offset, [Math]::Min($chunkSize, $bytes.Length - $offset))
+    }
     
     # Wait for result
     $response = $serial.ReadLine().Trim()

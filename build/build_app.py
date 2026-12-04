@@ -35,8 +35,8 @@ def main():
                     entry = tarfile.TarInfo(path.name)
                     entry.size = path.stat().st_size
                     package.addfile(entry, source)
-        if staged.stat().st_size > 8 * 1024 * 1024:
-            parser.error("pacote excede o limite de 8 MiB")
+        if staged.stat().st_size > 32 * 1024 * 1024:
+            parser.error("pacote excede o limite de 32 MiB")
         staged.replace(output)
     print(output)
 

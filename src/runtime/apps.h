@@ -6,7 +6,7 @@
 #include <sys/types.h>
 
 enum { APP_STATUS_HEIGHT = 60, APP_DOCK_HEIGHT = 76, APP_WINDOW_LIMIT = 4 };
-enum { APP_PACKAGE_LIMIT = 8 * 1024 * 1024 };
+enum { APP_PACKAGE_LIMIT = 32 * 1024 * 1024 };
 JSModuleDef *load_app_process_module(JSContext *ctx, const char *name);
 
 // App manifest structure
