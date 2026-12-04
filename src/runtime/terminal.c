@@ -25,12 +25,15 @@
 
 #define ALPINE_ROOT DATA_PATH "/alpine"
 #define ALPINE_HOME DATA_PATH "/home"
+#define LEGACY_ALPINE_ROOT "/data/hello/alpine"
+#define LEGACY_ALPINE_HOME "/data/hello/home"
 #define READ_LIMIT 16384
 #define MAX_COLS 160
 #define MAX_ROWS 64
 
 static int   master_fd = -1;
 static pid_t shell_pid = -1;
+static char  active_alpine_root[128], active_alpine_home[128];
 
 /* /proc/mounts é a fonte mais simples para saber se o bind já existe. */
 static int mounted(const char *target) {
@@ -54,18 +57,41 @@ static int ensure_mount(const char *source, const char *target) {
   return mount(source, target, NULL, MS_BIND, NULL) == 0;
 }
 
+static int select_alpine_paths(void) {
+  const struct { const char *root, *home; int legacy; } candidates[] = {
+      {ALPINE_ROOT, ALPINE_HOME, 0},
+      {LEGACY_ALPINE_ROOT, LEGACY_ALPINE_HOME, 1},
+  };
+  for (size_t i = 0; i < sizeof(candidates) / sizeof(*candidates); i++) {
+    char shell[160];
+    struct stat shell_info, home_info;
+    snprintf(shell, sizeof(shell), "%s/bin/sh", candidates[i].root);
+    if (stat(shell, &shell_info) || !S_ISREG(shell_info.st_mode) ||
+        stat(candidates[i].home, &home_info) || !S_ISDIR(home_info.st_mode)) continue;
+    snprintf(active_alpine_root, sizeof(active_alpine_root), "%s", candidates[i].root);
+    snprintf(active_alpine_home, sizeof(active_alpine_home), "%s", candidates[i].home);
+    if (candidates[i].legacy) klog("HELLO_INIT: terminal using legacy Alpine data path\n");
+    return 1;
+  }
+  return 0;
+}
+
 /* O chroot precisa de /dev, /proc, /sys e do /home compartilhado. */
 static int prepare_root(void) {
-  struct stat info;
-  if (stat(ALPINE_ROOT "/bin/sh", &info) || !S_ISREG(info.st_mode)) return 0;
+  if (!select_alpine_paths()) return 0;
   if (mknod("/dev/ptmx", S_IFCHR | 0600, makedev(5, 2)) < 0 && errno != EEXIST) return 0;
   if ((mkdir("/dev/pts", 0755) < 0 && errno != EEXIST) ||
       (!mounted("/dev/pts") && mount("devpts", "/dev/pts", "devpts", 0, NULL) < 0 && errno != EBUSY))
     return 0;
-  if (!ensure_mount("/dev", ALPINE_ROOT "/dev")) return 0;
-  if (!ensure_mount("/proc", ALPINE_ROOT "/proc")) return 0;
-  if (!ensure_mount("/sys", ALPINE_ROOT "/sys")) return 0;
-  if (!ensure_mount(ALPINE_HOME, ALPINE_ROOT "/home")) return 0;
+  char target[192];
+  snprintf(target, sizeof(target), "%s/dev", active_alpine_root);
+  if (!ensure_mount("/dev", target)) return 0;
+  snprintf(target, sizeof(target), "%s/proc", active_alpine_root);
+  if (!ensure_mount("/proc", target)) return 0;
+  snprintf(target, sizeof(target), "%s/sys", active_alpine_root);
+  if (!ensure_mount("/sys", target)) return 0;
+  snprintf(target, sizeof(target), "%s/home", active_alpine_root);
+  if (!ensure_mount(active_alpine_home, target)) return 0;
   return 1;
 }
 
@@ -114,10 +140,10 @@ static JSValue js_term_start(JSContext *ctx, JSValueConst self, int argc, JSValu
     if (slave > STDERR_FILENO) close(slave);
     /* Se o app fechar, o shell não fica órfão rodando em segundo plano. */
     prctl(PR_SET_PDEATHSIG, SIGKILL);
-    if (chroot(ALPINE_ROOT) < 0) _exit(127);
+    if (chroot(active_alpine_root) < 0) _exit(127);
     if (chdir("/home") < 0) chdir("/");
     char *env[] = {"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-                    "HOME=/home", "TERM=xterm", "LANG=C", "PS1=\\w \\$ ", NULL};
+                    "HOME=/home", "TERM=xterm-256color", "LANG=C", "PS1=\\w \\$ ", NULL};
     char *args[] = {"/bin/sh", "-l", NULL};
     execve(args[0], args, env);
     _exit(127);
@@ -163,6 +189,14 @@ static JSValue js_term_write(JSContext *ctx, JSValueConst self, int argc, JSValu
   return JS_NewBool(ctx, written == length);
 }
 
+static JSValue js_term_resize(JSContext *ctx, JSValueConst self, int argc, JSValueConst *argv) {
+  int32_t cols, rows;
+  if (master_fd < 0 || argc != 2 || JS_ToInt32(ctx, &cols, argv[0]) || JS_ToInt32(ctx, &rows, argv[1])) return JS_FALSE;
+  if (cols < 20 || cols > MAX_COLS || rows < 4 || rows > MAX_ROWS) return JS_FALSE;
+  struct winsize size = {.ws_row = (unsigned short)rows, .ws_col = (unsigned short)cols};
+  return JS_NewBool(ctx, ioctl(master_fd, TIOCSWINSZ, &size) == 0);
+}
+
 static JSValue js_term_alive(JSContext *ctx, JSValueConst self, int argc, JSValueConst *argv) {
   if (shell_pid <= 0) return JS_FALSE;
   int status;
@@ -192,6 +226,7 @@ static const JSCFunctionListEntry terminal_exports[] = {
   JS_CFUNC_DEF("start", 2, js_term_start),
   JS_CFUNC_DEF("read", 0, js_term_read),
   JS_CFUNC_DEF("write", 1, js_term_write),
+  JS_CFUNC_DEF("resize", 2, js_term_resize),
   JS_CFUNC_DEF("alive", 0, js_term_alive),
   JS_CFUNC_DEF("stop", 0, js_term_stop),
 };

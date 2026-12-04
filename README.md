@@ -238,14 +238,16 @@ comandos como root.
 ### Terminal
 
 O app **Terminal** abre um shell do Alpine (`/bin/sh -l`) dentro de um PTY,
-com `/dev`, `/proc`, `/sys` e `/home` montados no chroot. `KEYS` abre o
-teclado; `TAB`, `CTRL-C` e `ESC` ficam na barra. O shell roda como root e
-não há limite de comandos.
+com `/dev`, `/proc`, `/sys` e `/home` montados no chroot. Ele usa primeiro
+`/data/mongodroid/alpine`; se essa árvore não existir, também reconhece a
+instalação legada em `/data/hello/alpine`, sem mover os dados. `KEYS` abre o
+teclado; `TAB`, `CTRL-C`, `ESC`, `UP` e `DN` ficam na barra. O shell roda como
+root e não há limite de comandos.
 
-Esta versão é deliberadamente simples: mostra texto puro, remove sequências
-ANSI básicas e mantém até 500 linhas de histórico. `TERM=dumb` evita telas
-cheias no `htop` e `top`; use `nmap`, `apk`, `ssh` e os comandos comuns.
-Não emula cores ou posição de cursor: é pequena e estável.
+O terminal anuncia `TERM=xterm-256color` e implementa cores ANSI/256, estilos,
+movimento do cursor, limpeza de tela e tela alternativa, além de até 500 linhas
+de histórico. É uma implementação compacta de VT/xterm, não um emulador completo;
+alguns programas interativos podem exigir recursos ainda não suportados.
 
 A interface serial continua disponível durante a troca. Com o modo desligado,
 o computador pode mostrar um leitor removível sem mídia.
