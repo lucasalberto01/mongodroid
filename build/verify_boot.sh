@@ -27,5 +27,9 @@ file "$OUT/kernel" "$OUT/ramdisk" "$OUT/dtb"
 
 echo
 echo "================ RAMDISK (conteudo) ================"
-python3 build/validate_cpio.py "$OUT/ramdisk"
+gpu_args=()
+if [[ $profile == samsung/sm-a015m ]]; then
+  gpu_args=("$GPU_FIRMWARE_MANIFEST")
+fi
+python3 build/validate_cpio.py "$OUT/ramdisk" "${gpu_args[@]}"
 echo "DONE"

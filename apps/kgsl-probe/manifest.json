@@ -1,0 +1,6 @@
+{
+  "id": "kgsl-circle",
+  "name": "KGSL Circle",
+  "type": "module",
+  "entry": "main.js"
+}

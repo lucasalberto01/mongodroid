@@ -1,9 +1,11 @@
-# Generated boot images, binaries, and build dependencies
+# Generated boot images, binaries, local ROM inputs and extraction work
 /artifacts/
 /local/
+/work/
 /apps/*.hlapp
 /apps/doom/doom-arm32
 /apps/doom/LICENSE
+/apps/kgsl-probe/kgsl-probe-arm32
 
 # Local diagnostics and Python bytecode
 /logs/

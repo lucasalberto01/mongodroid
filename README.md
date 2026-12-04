@@ -7,13 +7,21 @@ perfil de referência. O build usa o kernel e o DTB stock desse aparelho.
 [Compilar o sistema](docs/build.md) · [Empacotar apps](docs/apps.md) ·
 [Preparar outro aparelho](docs/porting.md)
 
-## Início rápido: da ROM ao Odin
+## Início rápido: da ROM ao KGSL Circle
 
 ### 1. Prepare o Windows e a ROM
 
-- Tenha Ubuntu no WSL para o build e Odin e os drivers USB Samsung no Windows para a gravação. Veja os [pré-requisitos do WSL](docs/build.md).
+- Use Ubuntu **x86-64** (nativo ou no WSL) para o build. Para gravar pelo Odin, tenha Odin e os drivers USB Samsung no Windows.
+- Clone o repositório em um caminho sem espaços e reserve vários gigabytes livres para extrair a ROM. Os caminhos abaixo são exemplos; ajuste-os ao seu computador.
 - Use um **Galaxy A01 SM-A015M** com o firmware de referência **`A015MUBS5CWI3`**. Para gravar uma imagem customizada, o bootloader já precisa estar desbloqueado. Faça backup dos dados antes de gravar.
 - Extraia o ZIP da ROM, se houver, e guarde `AP_A015MUBS5CWI3_*.tar.md5` e `BL_A015MUBS5CWI3_*.tar.md5` numa pasta fora do repositório, por exemplo `C:\A01\stock`.
+
+No Ubuntu, instale as dependências antes de rodar o build:
+
+```bash
+sudo apt update
+sudo apt install build-essential git curl python3 lz4 e2fsprogs file util-linux ca-certificates
+```
 
 ### 2. Compile e valide
 
@@ -35,7 +43,9 @@ make build ROM_DIR=/mnt/c/A01/stock
 make test
 ```
 
-Com `local/` pronto, `make` ou `make build` recompila e valida. Para gerar os TARs depois de um build sem `ROM_DIR`, rode `bash build/prepare_artifacts.sh`. O comando PowerShell já faz essa etapa automaticamente.
+Com `local/` pronto, `make build` ou `.\make.ps1 build` recompila, valida
+e atualiza os TARs Odin. Se o cache estiver incompleto ou inválido, repita
+o comando com a pasta da ROM.
 
 ### 3. Grave no Odin
 
@@ -54,14 +64,21 @@ Depois de `BUILD OK`, confira os arquivos em `artifacts/`:
 
 `make test` verifica o conteúdo da imagem no computador; o primeiro boot é a confirmação no aparelho. O TAR de restauração repõe a partição de boot, não substitui um backup completo.
 
-### 4. Limpe ou recomece do zero
+### 4. Confira a GPU no aparelho
+
+Abra **KGSL Circle** na tela inicial. O resultado esperado é um anel ciano
+com a mensagem `KGSL GPU DRAW OK`. Para verificar o resultado pela serial
+ou usar TWRP em vez de Odin, veja o [guia GPU/KGSL](docs/gpu-kgsl.md#instalação-e-teste-no-aparelho).
+
+### 5. Limpe ou recomece do zero
 
 | PowerShell | WSL | O que apaga |
 |---|---|---|
-| `.\make.ps1 clean` | `make clean` | `artifacts/`, `logs/` e os pacotes de apps gerados |
+| `.\make.ps1 clean` | `make clean` | `artifacts/`, `logs/`, pacotes gerados e binários nativos de Doom e KGSL Circle |
 | `.\make.ps1 clean-setup` | `make clean-setup` | Tudo acima e `local/`, incluindo dependências baixadas, insumos extraídos e relatórios de coleta |
 
 Para repetir do zero, rode `.\make.ps1 clean-setup` e depois `.\make.ps1` para selecionar a ROM novamente, ou repita o comando com `-RomDir`. Se quiser conservar o TAR de restauração ou algum log, copie-o para fora dessas pastas antes da limpeza.
+Os dois alvos preservam `work/` e os AP/BL guardados fora do repositório.
 
 ### Para que serve `local/`?
 
@@ -70,7 +87,7 @@ O setup cria `local/` automaticamente para guardar os **insumos reutilizados pel
 | Pasta | Conteúdo |
 |---|---|
 | `local/tools/` | Toolchain ARM e dependências, como musl, QuickJS e as ferramentas de extração |
-| `local/samsung/sm-a015m/` | Boot original, kernel, DTB, `vendor.img` e firmware Wi-Fi extraídos da ROM |
+| `local/samsung/sm-a015m/` | Boot original, kernel, DTB, `vendor.img` e firmwares Wi-Fi e GPU extraídos da ROM |
 | `local/probes/` | Relatórios de coleta, se você rodar a ferramenta de diagnóstico |
 
 `local/` é ignorada pelo Git. Os arquivos originais `AP` e `BL` ficam fora dela; a imagem e os TARs para o Odin saem em `artifacts/`. `clean` mantém `local/`; `clean-setup` a apaga. Se ela estiver vazia, `.\make.ps1` pede a ROM e prepara os insumos novamente.
@@ -103,6 +120,9 @@ A fonte é disponibilizada sob a Ubuntu Font Licence 1.0; a licença está em
 Para capturar a tela pela serial, veja `build/SCREEN-CAPTURE.md`.
 
 ## Compilar e verificar
+
+Para testar a GPU no aparelho após gravar o boot, abra **KGSL Circle** e
+confira o [guia de validação KGSL](docs/gpu-kgsl.md#instalação-e-teste-no-aparelho).
 
 O build com Wi-Fi inclui o módulo e a calibração de `WIFI_VENDOR_IMAGE` e os
 arquivos `wcnss.*` de `WIFI_FIRMWARE_DIR`. Veja a

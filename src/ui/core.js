@@ -202,10 +202,10 @@ const buttons = {
     ["timeout:0", "NEVER", 970],
   ],
   wifi: [
-    ["toggle", "WIFI ON OFF", 712],
-    ["details", "DETAILS", 822],
-    ["scan", "SCAN", 932],
-    ["next", "NEXT", 1042],
+    ["toggle", () => wifiStatus() === 1 ? "TURN WI-FI OFF" : wifiStatus() === 2 ? "TURN WI-FI ON" : wifiStatus() === 0 ? "WI-FI STARTING" : "WI-FI UNAVAILABLE", 712],
+    ["details", "CONNECTION DETAILS", 822],
+    ["scan", () => scanPending ? "SEARCHING..." : "SEARCH NETWORKS", 932],
+    ["next", "MORE NETWORKS", 1042],
   ],
   details: [
     ["disconnect", "DISCONNECT", 760],

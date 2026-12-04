@@ -1,10 +1,21 @@
 # Build do Mongodroid
 
-Use Linux ou Ubuntu no WSL. Execute os comandos na raiz do repositório.
+Para o setup automático, use Ubuntu **x86-64**, nativo ou no WSL.
+Use caminhos sem espaços para o clone, `local/` e as ferramentas;
+a pasta da ROM pode ter espaços. Execute os comandos na raiz do clone.
 O perfil padrão é `samsung/sm-a015m`; os insumos stock estão descritos no
 [perfil do A01](../devices/samsung/sm-a015m/README.md).
 
 ## Da ROM original à imagem
+
+Em uma instalação nova, conecte-se à internet e instale as dependências:
+
+```bash
+sudo apt update
+sudo apt install build-essential git curl python3 lz4 e2fsprogs file util-linux ca-certificates
+```
+
+Reserve vários gigabytes livres no volume de `local/` para extrair `super.img`.
 
 No PowerShell, na raiz do repositório:
 
@@ -17,9 +28,10 @@ No PowerShell, na raiz do repositório:
 Sem o argumento, o primeiro comando abre um seletor se faltarem os insumos
 da ROM. Selecione juntos `AP_A015MUBS5CWI3_*.tar.md5` e
 `BL_A015MUBS5CWI3_*.tar.md5`. O setup baixa as dependências, extrai boot,
-kernel, DTB, Vendor e firmware Wi-Fi em `local/`, depois o build gera a
-imagem validada e os TARs Odin em `artifacts/`. O firmware original não é
-modificado. Rode `.\make.ps1 setup` se quiser só preparar os insumos.
+kernel, DTB, Vendor, firmware Wi-Fi e firmware GPU em `local/`, depois o build
+gera a imagem validada e os TARs Odin em `artifacts/`. O firmware original não é
+modificado. Rode `.\make.ps1 setup` se quiser só preparar os insumos. O fluxo
+de extração e os hashes GPU estão em [GPU/KGSL](gpu-kgsl.md).
 
 No Linux/WSL, para o mesmo fluxo em um comando:
 
@@ -27,13 +39,8 @@ No Linux/WSL, para o mesmo fluxo em um comando:
 make build ROM_DIR="/caminho/para/Firmware A01"
 ```
 
-Os builds seguintes reaproveitam `local/`. A extração de `super.img`
-precisa de vários gigabytes de espaço temporário no volume de `local/`.
-Se faltarem ferramentas básicas numa instalação nova do Ubuntu:
-
-```bash
-sudo apt install build-essential git curl python3 lz4 e2fsprogs file util-linux ca-certificates
-```
+Os builds seguintes reaproveitam `local/`. Se o cache GPU padrão estiver
+incompleto ou corrompido, repita o comando com a ROM original para repará-lo.
 
 ## Dependências
 
@@ -85,9 +92,11 @@ outros alvos.
 
 A saída fica em `artifacts/mongodroid-a01.img`; os `.hlapp` intermediários
 ficam em `artifacts/apps/`. A verificação desempacota a imagem, compara
-kernel, DTB e ramdisk byte a byte e lista o conteúdo do ramdisk. A última
-etapa de empacotamento é opcional: `bash build/prepare_artifacts.sh`
-gera os TARs Odin do sistema e de restauração stock.
+kernel, DTB e ramdisk byte a byte. No A01 também exige os seis hashes de
+firmware, o nó KGSL `236:0` e o app **KGSL Circle**.
+Para o A01, tanto o PowerShell quanto `make build` atualizam os dois
+TARs Odin após validar a imagem. Informe `ROM_DIR` quando ainda precisar
+preparar ou reparar os insumos.
 
 Para colocar o Galaxy A01 em Download Mode e carregar o TAR correto no
 campo **AP**, siga o [guia do Odin para o A01](../devices/samsung/sm-a015m/README.md#entrar-no-download-mode).

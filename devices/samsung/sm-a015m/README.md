@@ -9,9 +9,12 @@ Rode `.\make.ps1` no PowerShell e selecione juntos o AP e o BL da ROM stock
 `A015MUBS5CWI3`, ou use `.\make.ps1 build -RomDir "C:\caminho\da\ROM"`.
 No Linux/WSL: `make build ROM_DIR="/caminho/da/ROM"`. Consulte o
 [guia de build](../../../docs/build.md) para os requisitos do host.
-O setup verifica por SHA-256 o BL, o boot stock e o `vendor.img` extraído
-do AP. A imagem Vendor extraída direto da ROM tem hash diferente do dump
-da bancada, listado abaixo.
+O setup verifica por SHA-256 o BL, o boot stock, o `vendor.img` extraído do
+AP e os seis blobs GPU. PM4/PFP são extraídos do Vendor ext4 com `debugfs`; o
+zap é extraído do FAT `IMAGE` dentro de `NON-HLOS.bin`. Os resultados ficam
+somente em `local/samsung/sm-a015m/`, ignorado pelo Git. Veja o fluxo completo
+em [GPU/KGSL](../../../docs/gpu-kgsl.md). A imagem Vendor extraída direto da
+ROM tem hash diferente do dump da bancada, listado abaixo.
 
 ## Entrar no Download Mode
 
@@ -67,6 +70,10 @@ Para repor o boot original, entre novamente no Download Mode e use
    tar -xOf /caminho/BL_A015MUBS5CWI3_....tar.md5 NON-HLOS.bin.lz4 |
      lz4 -dc > "$inputs/NON-HLOS.bin"
    mcopy -i "$inputs/NON-HLOS.bin" '::/image/wcnss.*' "$inputs/wcnss/"
+   python3 build/extract_gpu_firmware.py \
+     --vendor-image "$inputs/vendor.img" \
+     --non-hlos "$inputs/NON-HLOS.bin" \
+     --output-dir "$inputs/gpu-fw"
    ```
 
 Se os insumos já estão em outro lugar, use `HELLO_INPUTS` para a pasta

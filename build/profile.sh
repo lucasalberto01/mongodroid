@@ -21,4 +21,7 @@ MKBOOTIMG_DIR=${MKBOOTIMG_DIR:-"$tools/mkbootimg"}
 STOCK_BOOT_DIR=${STOCK_BOOT_DIR:-"$inputs/boot-unpacked"}
 WIFI_VENDOR_IMAGE=${WIFI_VENDOR_IMAGE:-"$inputs/vendor.img"}
 WIFI_FIRMWARE_DIR=${WIFI_FIRMWARE_DIR:-"$inputs/wcnss"}
+GPU_FIRMWARE_DIR=${GPU_FIRMWARE_DIR:-"$inputs/gpu-fw"}
+GPU_FIRMWARE_MANIFEST=${GPU_FIRMWARE_MANIFEST:-"$device_dir/gpu-firmware.json"}
 WIFI_BUSYBOX=${WIFI_BUSYBOX:-"$tools/busybox-armv7l"}
+export GPU_FIRMWARE_DIR GPU_FIRMWARE_MANIFEST

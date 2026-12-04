@@ -97,11 +97,15 @@ function AboutScreen() {
 
 function WifiScreen() {
   const connected = link.wpa_state === "COMPLETED";
-  const notice = link.saveFailed && !scanPending ? "WIFI PROFILE NOT SAVED" :
-    scanPending || !networks.length ? wifiMessage : `${page + 1} OF ${networks.length}`;
+  const visibleEnd = Math.min(networks.length, page + pageSize);
+  const notice = link.saveFailed && !scanPending ? "WI-FI PROFILE NOT SAVED" :
+    scanPending ? "SEARCHING FOR NETWORKS..." :
+      networks.length ? `${networks.length} NETWORKS - ${page + 1}-${visibleEnd} SHOWN` :
+        wifiMessage || "TAP SEARCH NETWORKS TO BEGIN";
   return Layer({}, [
-    Text(link.stateLabel || "", { y: 200, align: "center" }),
-    link.ssid && connected && Text(networkLabel(link.ssid), { y: 240, align: "center" }),
+    Text(link.stateLabel || "WI-FI STARTING", { y: 200, align: "center" }),
+    connected && link.ssid && Text(`CONNECTED TO ${networkLabel(link.ssid)}`, { y: 240, align: "center" }),
+    !connected && Text("SELECT A NETWORK TO CONNECT", { y: 240, align: "center" }),
     Text(notice, { y: 282, align: "center" }),
     Column({ margin: { top: wifiListY, horizontal: spacing.wifi.listMargin }, gap: spacing.listGap },
       networks.slice(page, page + pageSize).map((name, index) => {
@@ -161,18 +165,18 @@ function refreshLink() {
   const radio = wifiStatus();
   const state =
     radio === 2
-      ? "WIFI OFF"
+      ? "WI-FI OFF"
       : radio === 0
-        ? "WIFI STARTING"
+        ? "STARTING WI-FI"
         : radio < 0
-          ? "WIFI ERROR"
+          ? "WI-FI UNAVAILABLE"
           : details.state === 1
-            ? "CONNECTING"
+            ? "CONNECTING..."
             : details.wpa_state === "COMPLETED"
               ? details.ip
                 ? "CONNECTED"
-                : "NO IP"
-              : "WIFI ON DISCONNECTED";
+                : "CONNECTED - WAITING FOR IP"
+              : "READY - SELECT A NETWORK";
   const next = { ...details, stateLabel: state };
   const changed = JSON.stringify(next) !== JSON.stringify(link);
   link = next;
@@ -189,8 +193,15 @@ function networkLabel(name) {
 function startScan() {
   networks = [];
   page = 0;
+  const radio = wifiStatus();
+  if (radio !== 1) {
+    scanPending = false;
+    wifiMessage = radio === 2 ? "TURN WI-FI ON TO SEARCH" :
+      radio === 0 ? "WI-FI IS STARTING" : "WI-FI IS UNAVAILABLE";
+    return;
+  }
   scanPending = wifiScan();
-  wifiMessage = scanPending ? "SCANNING" : "WIFI NOT READY";
+  wifiMessage = scanPending ? "SEARCHING FOR NETWORKS..." : "SEARCH COULD NOT START - TRY AGAIN";
 }
 
 let brightnessPreview = 255,

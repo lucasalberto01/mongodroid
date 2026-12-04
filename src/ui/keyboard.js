@@ -11,7 +11,7 @@ function PasswordScreen() {
   const { y, width, start, value } = field;
   return Layer({}, [
     Text(networkLabel(selectedNetwork), { y: y - 96, align: "center" }),
-    Text("WI-FI PASSWORD", { y: y - 56, align: "center" }),
+    Text("ENTER THE NETWORK PASSWORD", { y: y - 56, align: "center" }),
     Input(showPassword ? value : "*".repeat(value.length), {
       x: fieldLeft,
       y,

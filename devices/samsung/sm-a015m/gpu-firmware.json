@@ -1,0 +1,49 @@
+{
+  "rom": "A015MUBS5CWI3",
+  "device": "SM-A015M",
+  "gpu": "Adreno 505",
+  "firmware": [
+    {
+      "name": "a530_pm4.fw",
+      "partition": "AP/super/vendor.img",
+      "source_path": "/firmware/a530_pm4.fw",
+      "size": 19652,
+      "sha256": "a02c9be11787472d4ab0173ed8552afbde1f31b1e81bcd87adf1fcea97b6115f"
+    },
+    {
+      "name": "a530_pfp.fw",
+      "partition": "AP/super/vendor.img",
+      "source_path": "/firmware/a530_pfp.fw",
+      "size": 17108,
+      "sha256": "072cbbb67eeb67689fd3ba2c11708e0778ae873b42d79cac030821e12fbcd126"
+    },
+    {
+      "name": "a506_zap.mdt",
+      "partition": "BL/NON-HLOS.bin",
+      "source_path": "/IMAGE/A506_ZAP.MDT",
+      "size": 6684,
+      "sha256": "8470ad725b0db9e9557493a8cff930814eaa57a0583a389991b87cc3d444e30b"
+    },
+    {
+      "name": "a506_zap.b00",
+      "partition": "BL/NON-HLOS.bin",
+      "source_path": "/IMAGE/A506_ZAP.B00",
+      "size": 148,
+      "sha256": "d0e6fcea2c3d257b3b0474b64d833834f23f38daa60e6b7f96cdade9194454b7"
+    },
+    {
+      "name": "a506_zap.b01",
+      "partition": "BL/NON-HLOS.bin",
+      "source_path": "/IMAGE/A506_ZAP.B01",
+      "size": 6536,
+      "sha256": "e8ac947ae04a5497d14a513abf09f497a86085937875284c972803d452c0d7da"
+    },
+    {
+      "name": "a506_zap.b02",
+      "partition": "BL/NON-HLOS.bin",
+      "source_path": "/IMAGE/A506_ZAP.B02",
+      "size": 5204,
+      "sha256": "bc05e6547d719225792d1f10bb58df6d3c95b2181eefae46b18b143a9f58fc8f"
+    }
+  ]
+}

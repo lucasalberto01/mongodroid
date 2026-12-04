@@ -10,6 +10,7 @@ WPA=$WPA_SOURCE_DIR/src
 
 if [ ! -f "$MUSL/lib/libc.a" ]; then
   echo "musl ARM32 nao encontrada em $MUSL" >&2
+  echo 'Prepare os insumos com make build ROM_DIR="/caminho/para/ROM".' >&2
   exit 1
 fi
 
@@ -98,8 +99,18 @@ ramdisk_apps=()
 for package in "${packages[@]}"; do
   ramdisk_apps+=(--app "$package")
 done
+gpu_firmware_args=()
+if [[ $profile == samsung/sm-a015m || -f $GPU_FIRMWARE_MANIFEST ]]; then
+  if [[ ! -f $GPU_FIRMWARE_MANIFEST ]]; then
+    echo "Manifesto GPU ausente: $GPU_FIRMWARE_MANIFEST" >&2
+    exit 1
+  fi
+  gpu_firmware_args=(--gpu-firmware-dir "$GPU_FIRMWARE_DIR"
+                     --gpu-firmware-manifest "$GPU_FIRMWARE_MANIFEST")
+fi
 python3 build/build_ramdisk.py --wifi-layout "$device_dir/wifi-files.json" \
-  "${ramdisk_apps[@]}" artifacts/work/init artifacts/work/rootfs.cpio.gz \
+  "${gpu_firmware_args[@]}" "${ramdisk_apps[@]}" \
+  artifacts/work/init artifacts/work/rootfs.cpio.gz \
   "$WIFI_VENDOR_IMAGE" "$WIFI_FIRMWARE_DIR" "$WIFI_BUSYBOX" \
   artifacts/work/curl-armhf "${CURL_CA_BUNDLE_FILE:-/etc/ssl/certs/ca-certificates.crt}"
 

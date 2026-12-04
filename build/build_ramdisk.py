@@ -8,7 +8,7 @@ escrevendo o cabecalho cpio newc manualmente (campo rdev para char devices).
 Uso:
     python3 build_ramdisk.py <init_binario> <saida.cpio.gz>
 """
-import sys, os, gzip
+import sys, os, gzip, hashlib
 import argparse
 import json
 import subprocess
@@ -59,11 +59,13 @@ def main():
     parser.add_argument("--wifi-layout", type=Path,
                         default=Path(__file__).resolve().parents[1]
                         / "devices/samsung/sm-a015m/wifi-files.json")
+    parser.add_argument("--gpu-firmware-dir", type=Path)
+    parser.add_argument("--gpu-firmware-manifest", type=Path)
     parser.add_argument("inputs", nargs="+")
     args = parser.parse_args()
     sys.argv[1:] = args.inputs
     if len(sys.argv) not in (3, 5, 6, 8, 9):
-        print("uso: build_ramdisk.py <init_binario> <saida.cpio.gz> [vendor-original.img pasta-wcnss [busybox [curl ca-bundle [umtprd]]]]")
+        print("uso: build_ramdisk.py [--app pacote.hlapp] [--gpu-firmware-dir DIR --gpu-firmware-manifest JSON] <init_binario> <saida.cpio.gz> [vendor-original.img pasta-wcnss [busybox [curl ca-bundle [umtprd]]]]")
         sys.exit(1)
     init_path, out_path = sys.argv[1:3]
 
@@ -89,6 +91,8 @@ def main():
         ("dev/kmsg",    0o600, (1, 11)),
         ("dev/fb0",     0o600, (29, 0)),
     ]
+    if args.gpu_firmware_dir:
+        devs.append(("dev/kgsl-3d0", 0o660, (236, 0)))
     devs.extend(("dev/input/event%d" % index, 0o600, (13, 64 + index))
                 for index in range(32))
     for name, perm, rdev in devs:
@@ -153,6 +157,40 @@ def main():
             buf += cpio_entry(f"apps/{package.name}", S_IFREG | 0o644,
                               package.read_bytes(), ino=ino)
             ino += 1
+
+    # GPU firmware is extracted locally from the matching AP/BL stock ROM.
+    if bool(args.gpu_firmware_dir) != bool(args.gpu_firmware_manifest):
+        raise SystemExit("--gpu-firmware-dir and --gpu-firmware-manifest must be used together")
+    if args.gpu_firmware_dir:
+        gpu_fw = args.gpu_firmware_dir
+        fw_manifest = json.loads(args.gpu_firmware_manifest.read_text(encoding="utf-8"))
+        fw_entries = fw_manifest.get("firmware", [])
+        if not fw_entries:
+            raise SystemExit("GPU firmware manifest contains no files")
+        expected_fw = {
+            entry["name"]: (entry["size"], entry["sha256"])
+            for entry in fw_entries
+        }
+        missing_fw = sorted(name for name in expected_fw if not (gpu_fw / name).is_file())
+        if missing_fw:
+            raise SystemExit("GPU firmware set is incomplete; missing: " + ", ".join(missing_fw))
+        payloads = {}
+        for name, (expected_size, expected_sha256) in expected_fw.items():
+            payload = (gpu_fw / name).read_bytes()
+            actual_sha256 = hashlib.sha256(payload).hexdigest()
+            if len(payload) != expected_size or actual_sha256 != expected_sha256:
+                raise SystemExit(
+                    "Invalid %s: size=%d sha256=%s; expected size=%d sha256=%s"
+                    % (name, len(payload), actual_sha256, expected_size, expected_sha256)
+                )
+            payloads[name] = payload
+        for directory in ("lib", "lib/firmware"):
+            buf += cpio_entry(directory, S_IFDIR | 0o755, ino=ino, nlink=2)
+            ino += 1
+        for name, payload in payloads.items():
+            buf += cpio_entry(f"lib/firmware/{name}", S_IFREG | 0o644, payload, ino=ino)
+            ino += 1
+            print("  GPU firmware: lib/firmware/%s (%d bytes)" % (name, len(payload)))
 
     # trailer
     buf += cpio_entry("TRAILER!!!", 0, b"", ino=0, nlink=1)

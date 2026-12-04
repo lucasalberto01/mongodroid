@@ -6,7 +6,7 @@ source build/profile.sh
 firmware_ready() {
   [[ -s "$inputs/boot.img" && -s "$STOCK_BOOT_DIR/kernel" &&
      -s "$STOCK_BOOT_DIR/dtb" && -s "$WIFI_VENDOR_IMAGE" ]] || return 1
-  python3 - "$device_dir/wifi-files.json" "$WIFI_FIRMWARE_DIR" <<'PY'
+  if ! python3 - "$device_dir/wifi-files.json" "$WIFI_FIRMWARE_DIR" <<'PY'
 import json
 import sys
 from pathlib import Path
@@ -16,6 +16,11 @@ folder = Path(sys.argv[2])
 sys.exit(any(not (folder / name).is_file() or not (folder / name).stat().st_size
              for name in layout["firmware"]))
 PY
+  then
+    return 1
+  fi
+  python3 "$PWD/build/extract_gpu_firmware.py" \
+    --manifest "$GPU_FIRMWARE_MANIFEST" --verify-dir "$GPU_FIRMWARE_DIR" >/dev/null 2>&1 || return 1
 }
 
 if [[ ${1:-} == --check ]]; then
@@ -74,13 +79,18 @@ for source in layout["vendor"]:
         sys.exit(f"Arquivo ausente no Vendor stock: {source}")
 PY
 
-echo "Extraindo firmware Wi-Fi do BL..."
+echo "Extraindo firmware e GPU zap do BL..."
 tar -xOf "$bl" NON-HLOS.bin.lz4 | lz4 -dc > "$stage/NON-HLOS.bin"
 mkdir "$stage/wcnss"
 mcopy=${MCOPY:-"$tools/mtools/usr/bin/mcopy"}
 "$mcopy" -i "$stage/NON-HLOS.bin" '::/image/wcnss.*' "$stage/wcnss/"
+python3 build/extract_gpu_firmware.py \
+  --manifest "$GPU_FIRMWARE_MANIFEST" \
+  --vendor-image "$stage/vendor.img" \
+  --non-hlos "$stage/NON-HLOS.bin" \
+  --output-dir "$stage/gpu-fw"
 (inputs=$stage STOCK_BOOT_DIR=$stage/boot-unpacked WIFI_VENDOR_IMAGE=$stage/vendor.img \
-  WIFI_FIRMWARE_DIR=$stage/wcnss; firmware_ready)
+  WIFI_FIRMWARE_DIR=$stage/wcnss GPU_FIRMWARE_DIR=$stage/gpu-fw; firmware_ready)
 
 install_input() {
   if [[ ! -e $2 ]]; then
@@ -92,6 +102,20 @@ install_input "$stage/boot.img" "$inputs/boot.img"
 install_input "$stage/boot-unpacked" "$STOCK_BOOT_DIR"
 install_input "$stage/vendor.img" "$WIFI_VENDOR_IMAGE"
 install_input "$stage/wcnss" "$WIFI_FIRMWARE_DIR"
+if ! python3 build/extract_gpu_firmware.py --manifest "$GPU_FIRMWARE_MANIFEST" \
+    --verify-dir "$GPU_FIRMWARE_DIR" >/dev/null 2>&1; then
+  if [[ $GPU_FIRMWARE_DIR != "$inputs/gpu-fw" && -e $GPU_FIRMWARE_DIR ]]; then
+    echo "Cache GPU inválido em $GPU_FIRMWARE_DIR. Verifique com extract_gpu_firmware.py --verify-dir e mova o cache antes de repetir." >&2
+    exit 1
+  fi
+  if [[ -d $GPU_FIRMWARE_DIR ]]; then
+    for blob in "$stage/gpu-fw/"*; do
+      mv -fT -- "$blob" "$GPU_FIRMWARE_DIR/${blob##*/}"
+    done
+  else
+    install_input "$stage/gpu-fw" "$GPU_FIRMWARE_DIR"
+  fi
+fi
 if ! firmware_ready; then
   echo "Insumos incompletos em $inputs. Mova os arquivos locais incompletos e rode o setup novamente." >&2
   exit 1

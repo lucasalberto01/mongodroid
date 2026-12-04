@@ -2,7 +2,7 @@
 image_name=mongodroid-a01.img
 samsung_firmware=A015MUBS5CWI3
 odin_name=Mongodroid_SM-A015M_A015MUBS5CWI3_AP.tar
-apps=(calculadora doom gallery mini-http notes terminal)
+apps=(calculadora doom gallery mini-http notes terminal kgsl-probe)
 arm_flags=(-march=armv7-a -mfloat-abi=soft)
 boot_args=(
   --header_version 2

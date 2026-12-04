@@ -11,7 +11,7 @@ const screenTitles = {
   timeout: "SCREEN TIMEOUT",
   wifi: "WIFI",
   details: "NETWORK DETAILS",
-  password: "WPA2 PASSWORD",
+  password: "CONNECT TO WI-FI",
   monitor: "MONITOR",
   storage: "FILE TRANSFER",
 };
@@ -98,9 +98,11 @@ function CurrentScreen() {
       ScreenContent(),
       saveNotice && Text("SETTINGS NOT SAVED", { y: 1160, align: "center" }),
       ScrollIndicator(),
-      ...buttons[screen].map(([action, label, y]) =>
-        WindowButton(y, typeof label === "function" ? label() : label, action, action === pressed || action === `timeout:${screenTimeout / 1000}` || cpuProfiles[action] === profile),
-      ),
+      ...buttons[screen]
+        .filter(([action]) => action !== "next" || networks.length > pageSize)
+        .map(([action, label, y]) =>
+          WindowButton(y, typeof label === "function" ? label() : label, action, action === pressed || action === `timeout:${screenTimeout / 1000}` || cpuProfiles[action] === profile),
+        ),
       keyboardOpen && Keyboard(),
     ]),
   ]);
@@ -313,7 +315,19 @@ function onTouch(phase, x, y) {
     if (screen === "password" && connectionMessage === "CONNECTING" && !pressed) {
       const result = wifiConnection();
       if (result === 1) return false;
-      connectionMessage = typeof result === "string" ? result : "CONNECTION FAILED";
+      if (typeof result === "string") {
+        password = "";
+        cursor = 0;
+        keyboardOpen = false;
+        showPassword = false;
+        connectionMessage = "";
+        if (!goBack()) screen = "wifi";
+        refreshLink();
+      } else {
+        connectionMessage = result === -1
+          ? "CONNECTION FAILED - CHECK PASSWORD OR SIGNAL"
+          : "NO IP ADDRESS - CHECK THE ROUTER AND TRY AGAIN";
+      }
       draw();
       return true;
     }
@@ -328,7 +342,11 @@ function onTouch(phase, x, y) {
     }
     scanPending = false;
     networks = Array.isArray(result) ? result : [];
-    wifiMessage = Array.isArray(result) ? (result.length ? `1 OF ${Math.ceil(result.length / pageSize)}` : "NO NETWORKS") : `SCAN ERROR ${result}`;
+    wifiMessage = Array.isArray(result)
+      ? result.length
+        ? `${result.length} NETWORKS FOUND`
+        : "NO NETWORKS FOUND - TRY SEARCH AGAIN"
+      : "SEARCH FAILED - TRY AGAIN";
     draw();
     return true;
   }
@@ -505,10 +523,11 @@ function onTouch(phase, x, y) {
           if (wifiStatus() === 1) startScan();
           else {
             networks = [];
+            page = 0;
             scanPending = false;
-            wifiMessage = "";
+            wifiMessage = "WI-FI IS OFF - TURN IT ON TO SEARCH";
           }
-        } else wifiMessage = "WIFI BUSY OR ERROR";
+        } else wifiMessage = "WI-FI BUSY - TRY AGAIN IN A MOMENT";
       } else if (action === "disconnect" || action === "forget") {
         linkNotice = wifiControl(action === "forget" ? 1 : 0) ? (action === "forget" ? "PROFILE REMOVED" : "DISCONNECTED") : action === "forget" ? "NO PROFILE OR SAVE ERROR" : "CANNOT DISCONNECT";
       } else if (action === "input" && connectionMessage !== "CONNECTING") {
@@ -553,15 +572,15 @@ function onTouch(phase, x, y) {
           if (password.length < 8) connectionMessage = "MINIMUM 8 CHARS";
           else if (wifiConnect(selectedNetwork, password)) {
             connectionMessage = "CONNECTING";
-            password = "";
-            cursor = 0;
             keyboardOpen = false;
             showPassword = false;
-          } else connectionMessage = "CANNOT CONNECT";
+          } else connectionMessage = "COULD NOT START - CHECK THE PASSWORD";
         }
-      } else if (action === "wifi" || action === "scan") {
+      } else if (action === "wifi") {
         navigate("wifi");
         startScan();
+      } else if (action === "scan") {
+        if (!scanPending) startScan();
       } else if (action === "next") {
         if (networks.length) {
           const end = Math.max(0, networks.length - pageSize);
