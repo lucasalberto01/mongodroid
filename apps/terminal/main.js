@@ -353,7 +353,7 @@ function terminalLine(value, styles) {
       const left = x + col * fontAdvance;
       if (cellBackground >= 0) rect(left, y, fontAdvance, lineHeight, cellBackground);
       if (character !== " ") {
-        keyText(left, y, character, styleBold[style] ? brighten(foreground) : foreground);
+        text(left, y, character, styleBold[style] ? brighten(foreground) : foreground);
         if (styleUnderline[style]) rect(left, y + lineHeight - 3, fontAdvance - 2, 1, foreground);
       }
     }
@@ -463,9 +463,13 @@ export function onTouch(phase, x, y) {
   if (phase === 0) {
     pressed = action;
     gesture = { action, y, scroll };
+    draw();
   } else if (phase === 1 && !screenMode && !action && gesture) {
-    const delta = Math.round((gesture.y - y) / lineHeight);
+    const delta = Math.round((y - gesture.y) / lineHeight);
     scroll = Math.max(0, Math.min(Math.max(0, lines.length - visibleRows()), gesture.scroll + delta));
+    draw();
+  } else if (phase === 1 && gesture && action !== pressed) {
+    pressed = action;
     draw();
   } else if (phase === 2 && gesture) {
     pressed = "";
