@@ -253,6 +253,10 @@ static JSValue js_get_app(JSContext *ctx, JSValueConst this_val, int argc, JSVal
   JS_SetPropertyStr(ctx, obj, "name", JS_NewString(ctx, app->name));
   JS_SetPropertyStr(ctx, obj, "entry", JS_NewString(ctx, app->entry));
   JS_SetPropertyStr(ctx, obj, "icon", JS_NewString(ctx, app->icon));
+  JS_SetPropertyStr(ctx, obj, "iconPixels",
+                    app->icon_loaded ? JS_NewArrayBufferCopy(ctx, app->icon_rgba, sizeof(app->icon_rgba)) : JS_NULL);
+  JS_SetPropertyStr(ctx, obj, "iconWidth", JS_NewInt32(ctx, app->icon_loaded ? 32 : 0));
+  JS_SetPropertyStr(ctx, obj, "tileColor", app->tile_color_set ? JS_NewUint32(ctx, app->tile_color) : JS_NULL);
   JS_SetPropertyStr(ctx, obj, "loaded", JS_NewBool(ctx, app->loaded));
   return obj;
 }

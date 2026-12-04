@@ -105,14 +105,16 @@ function WindowButton(y, label, action, active) {
   ]);
 }
 
-function HomeTile({ action, label, color, icon }) {
+function HomeTile({ action, label, color, icon, iconWidth = 8, iconRgba = false }) {
   const active = pressed === action;
-  const foreground = active ? white : ink;
   const fill = active ? 0x426082 : color;
+  const scale = iconRgba ? 2 : 6;
+  const size = iconWidth * scale;
+  const image = iconRgba
+    ? BitmapIcon(icon, { x: (80 - size) / 2, y: (80 - size) / 2, scale, background: fill })
+    : Icon(icon, { x: (80 - size) / 2, y: (80 - size) / 2, scale, color: active ? white : ink, bitmapWidth: iconWidth });
   return Column({ flex: 1, action, alignItems: "center", padding: { top: 18 }, gap: 15 }, [
-    Layer({ width: 80, height: 80, radius: 18, fill }, [
-      Icon(icon, { x: 16, y: 16, scale: 6, color: foreground }),
-    ]),
+    Layer({ width: 80, height: 80, radius: 18, fill }, [image]),
     Text(label, { align: "center", color: white }),
   ]);
 }

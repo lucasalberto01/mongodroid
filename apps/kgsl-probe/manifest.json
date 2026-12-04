@@ -2,5 +2,7 @@
   "id": "kgsl-circle",
   "name": "KGSL Circle",
   "type": "module",
-  "entry": "main.js"
+  "entry": "main.js",
+  "icon": "icon.png",
+  "tileColor": "f0d0ff"
 }

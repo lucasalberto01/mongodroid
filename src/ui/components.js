@@ -76,11 +76,41 @@ function Select(options, props = {}) {
 }
 
 function Icon(bitmap, props) {
-  const { scale, color, ...layout } = props;
-  return Drawing({ width: 8 * scale, height: bitmap.length * scale, ...layout }, ({ x, y }) => {
+  const { scale, color, bitmapWidth = 8, ...layout } = props;
+  const mask = 1 << (bitmapWidth - 1);
+  return Drawing({ width: bitmapWidth * scale, height: bitmap.length * scale, ...layout }, ({ x, y }) => {
     bitmap.forEach((row, dy) => {
-      for (let dx = 0; dx < 8; dx++) if (row & (0x80 >> dx)) rect(x + dx * scale, y + dy * scale, scale, scale, color);
+      for (let dx = 0; dx < bitmapWidth; dx++)
+        if (row & (mask >>> dx)) rect(x + dx * scale, y + dy * scale, scale, scale, color);
     });
+  });
+}
+
+function BitmapIcon(pixels, props) {
+  const { size = 32, scale = 2, background = 0, ...layout } = props;
+  const bitmap = pixels instanceof Uint8Array ? pixels : new Uint8Array(pixels);
+  return Drawing({ width: size * scale, height: size * scale, ...layout }, ({ x, y }) => {
+    const br = (background >> 16) & 255, bg = (background >> 8) & 255, bb = background & 255;
+    const colorAt = (offset) => {
+      const alpha = bitmap[offset + 3];
+      if (!alpha) return -1;
+      const inverse = 255 - alpha;
+      const red = (bitmap[offset] * alpha + br * inverse + 127) / 255 | 0;
+      const green = (bitmap[offset + 1] * alpha + bg * inverse + 127) / 255 | 0;
+      const blue = (bitmap[offset + 2] * alpha + bb * inverse + 127) / 255 | 0;
+      return (red << 16) | (green << 8) | blue;
+    };
+    for (let row = 0; row < size; row++) {
+      let col = 0;
+      while (col < size) {
+        let color = colorAt((row * size + col) * 4);
+        if (color < 0) { col++; continue; }
+        let end = col + 1;
+        while (end < size && colorAt((row * size + end) * 4) === color) end++;
+        rect(x + col * scale, y + row * scale, (end - col) * scale, scale, color);
+        col = end;
+      }
+    }
   });
 }
 

@@ -1,6 +1,7 @@
 spacing.js
 theme.js
 shared-keyboard.js
+builtin-icons.js
 core.js
 components.js
 monitor.js

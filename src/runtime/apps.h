@@ -14,8 +14,11 @@ typedef struct {
   char          id[64];
   char          name[64];
   char          entry[128];     // main.js path
-  char          icon[128];      // icon.bmp path
-  unsigned char icon_data[512]; // bitmap icon 8x8
+  char          icon[100];      // optional root-level 32x32 PNG asset
+  unsigned char icon_rgba[32 * 32 * 4];
+  uint32_t      tile_color;
+  int           icon_loaded;
+  int           tile_color_set;
   int           loaded;
   int           module;
 } app_manifest;

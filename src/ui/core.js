@@ -84,24 +84,28 @@ function goHome() {
   screen = "main";
 }
 
+function rgbaIconFromHex(encoded) {
+  const pixels = new Uint8Array(encoded.length / 2);
+  for (let i = 0; i < pixels.length; i++) pixels[i] = parseInt(encoded.slice(i * 2, i * 2 + 2), 16);
+  return pixels;
+}
+
 const builtInTiles = [
-  ["files", "Files", 0xffdf96, [0x70, 0x88, 0xff, 0x81, 0x81, 0x81, 0xff, 0]],
-  ["settings", "Settings", 0xb4d3ff, [0x24, 0x7e, 0x66, 0xc3, 0xc3, 0x66, 0x7e, 0x24]],
-  ["monitor", "Monitor", 0xc3dcff, [0xff, 0x81, 0x89, 0x95, 0xa3, 0x81, 0xff, 0x18]],
+  ["files", "Files", 0xffdf96, rgbaIconFromHex(builtinIconRgba.files), 32, true],
+  ["settings", "Settings", 0xb4d3ff, rgbaIconFromHex(builtinIconRgba.settings), 32, true],
+  ["monitor", "Monitor", 0xc3dcff, rgbaIconFromHex(builtinIconRgba.monitor), 32, true],
 ];
 
-const packageTileStyles = {
-  doom: { color: 0xe35a42, icon: [0x3c, 0x7e, 0xff, 0x99, 0x99, 0xff, 0x7e, 0x54] },
-  terminal: { color: 0x2f6b4f, icon: [0x7e, 0x42, 0x5a, 0x42, 0x5e, 0x18, 0x18, 0x00] },
-  calculadora: { color: 0xffdf96, icon: [0x7e, 0x42, 0x7e, 0x42, 0x5a, 0x42, 0x5a, 0x7e] },
-  notes: { color: 0xffeba8, icon: [0x78, 0x4c, 0x46, 0x7e, 0x42, 0x5a, 0x42, 0x7e] },
-  gallery: { color: 0xc8eac8, icon: [0xff, 0x81, 0x91, 0x81, 0x89, 0x95, 0xa3, 0xff] },
-  "mini-http": { color: 0xf7c9ae, icon: [0x04, 0x02, 0x7f, 0x02, 0x20, 0x40, 0xfe, 0x40] },
-};
-const defaultPackageTileStyle = {
-  color: 0xf0d0ff,
-  icon: [0x7f, 0x41, 0x5d, 0x41, 0x55, 0x55, 0x41, 0x7f],
-};
+// Legacy packages without icon metadata retain a neutral launcher color.
+const defaultPackageTileColor = 0xf0d0ff;
+const defaultPackageTileIcon = rgbaIconFromHex(builtinIconRgba.default);
+
+function packageIcon(app) {
+  const pixels = app.iconPixels;
+  if (pixels instanceof ArrayBuffer && pixels.byteLength === 32 * 32 * 4)
+    return { bitmap: new Uint8Array(pixels), width: 32, rgba: true };
+  return { bitmap: defaultPackageTileIcon, width: 32, rgba: true };
+}
 
 let installedTiles = [],
   homePage = 0,
@@ -116,10 +120,9 @@ function refreshAppTiles() {
   if (catalog === appCatalog) return false;
   appCatalog = catalog;
   installedTiles = apps.sort((a, b) => a.name.localeCompare(b.name)).map((app) => {
-    const { color, icon } = Object.hasOwn(packageTileStyles, app.id)
-      ? packageTileStyles[app.id]
-      : defaultPackageTileStyle;
-    return [`app:${app.id}`, app.name.slice(0, 18), color, icon];
+    const { bitmap, width, rgba } = packageIcon(app);
+    const color = Number.isInteger(app.tileColor) ? app.tileColor : defaultPackageTileColor;
+    return [`app:${app.id}`, app.name.slice(0, 18), color, bitmap, width, rgba];
   });
   homePage = Math.min(homePage, homePageCount() - 1);
   return true;
@@ -136,7 +139,7 @@ function homePageCount() {
 function homeTiles() {
   return homeTileList()
     .slice(homePage * tilesPerPage, (homePage + 1) * tilesPerPage)
-    .map(([action, label, color, icon]) => ({ action, label, color, icon }));
+    .map(([action, label, color, icon, iconWidth = 8, iconRgba = false]) => ({ action, label, color, icon, iconWidth, iconRgba }));
 }
 
 const powerLabels = {

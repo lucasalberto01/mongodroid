@@ -128,6 +128,45 @@ static int manifest_field(JSContext *ctx, JSValueConst json, const char *key, ch
   return valid;
 }
 
+/* Optional root-level icon asset; directories and traversal are deliberately rejected. */
+static void manifest_icon(JSContext *ctx, JSValueConst json, char *out, size_t capacity) {
+  JSValue     value  = JS_GetPropertyStr(ctx, json, "icon");
+  size_t      length = 0;
+  const char *text   = JS_IsString(value) ? JS_ToCStringLen(ctx, &length, value) : NULL;
+  int         valid  = text && length > 4 && length < capacity && !strchr(text, '/') && !strchr(text, '\\') && !strstr(text, "..") && !strcmp(text + length - 4, ".png");
+  for (size_t i = 0; valid && i < length; i++) {
+    char c = text[i];
+    valid = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+            (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.';
+  }
+  if (valid) memcpy(out, text, length + 1);
+  if (text) JS_FreeCString(ctx, text);
+  JS_FreeValue(ctx, value);
+}
+
+static void manifest_tile_color(JSContext *ctx, JSValueConst json, app_manifest *manifest) {
+  JSValue     value  = JS_GetPropertyStr(ctx, json, "tileColor");
+  size_t      length = 0;
+  const char *text   = JS_IsString(value) ? JS_ToCStringLen(ctx, &length, value) : NULL;
+  int         valid  = text && length == 6;
+  uint32_t    color  = 0;
+  for (size_t i = 0; valid && i < length; i++) {
+    char c = text[i];
+    unsigned digit;
+    if (c >= '0' && c <= '9') digit = (unsigned)(c - '0');
+    else if (c >= 'a' && c <= 'f') digit = (unsigned)(c - 'a' + 10);
+    else if (c >= 'A' && c <= 'F') digit = (unsigned)(c - 'A' + 10);
+    else { valid = 0; break; }
+    color = (color << 4) | digit;
+  }
+  if (valid) {
+    manifest->tile_color = color;
+    manifest->tile_color_set = 1;
+  }
+  if (text) JS_FreeCString(ctx, text);
+  JS_FreeValue(ctx, value);
+}
+
 // Passa o conteúdo do manifest.json para o parser e preenche a estrutura app_manifest
 static int parse_manifest(const char *text, size_t size, app_manifest *manifest) {
   JSRuntime *runtime = JS_NewRuntime();
@@ -151,6 +190,10 @@ static int parse_manifest(const char *text, size_t size, app_manifest *manifest)
         if (valid) manifest->module = !strcmp(name, "module");
       }
       JS_FreeValue(ctx, type);
+      if (valid) {
+        manifest_icon(ctx, json, manifest->icon, sizeof(manifest->icon));
+        manifest_tile_color(ctx, json, manifest);
+      }
     }
     JS_FreeValue(ctx, json);
     JS_FreeContext(ctx);
@@ -207,6 +250,35 @@ static int read_tar_manifest(const char *tar_path, app_manifest *manifest) {
   return found && id_length && !manifest->id[id_length] && manifest->name[0] && manifest->entry[0] && strlen(manifest->entry) < sizeof(header.name) && !strchr(manifest->entry, '/') && !strchr(manifest->entry, '\\');
 }
 
+static void load_manifest_icon(const char *package_path, app_manifest *manifest) {
+  if (!manifest->icon[0]) return;
+  FILE *file = open_package(package_path);
+  if (!file) return;
+
+  tar_header header;
+  while (fread(&header, sizeof(header), 1, file) == 1) {
+    if (header.magic[0] == '\0' || memcmp(header.magic, APP_TAR_MAGIC, 5) != 0) break;
+    unsigned int size = tar_parse_size(header.size);
+    size_t name_length = strnlen(header.name, sizeof(header.name));
+    if (header.typeflag == '0' && name_length == strlen(manifest->icon) &&
+        !memcmp(header.name, manifest->icon, name_length)) {
+      if (size > 0 && size <= 128 * 1024) {
+        unsigned char *encoded = malloc(size);
+        if (encoded) {
+          if (fread(encoded, 1, size, file) == size)
+            manifest->icon_loaded = decode_app_icon_png(encoded, size, manifest->icon_rgba, sizeof(manifest->icon_rgba));
+          free(encoded);
+        }
+      }
+      break;
+    }
+    if (!size) break;
+    unsigned int blocks = (size + 511) / 512;
+    if (fseek(file, (long)blocks * 512, SEEK_CUR)) break;
+  }
+  fclose(file);
+}
+
 // Pesquisa o diretório de aplicativos e carrega os manifests
 static void app_package_path(char *path, size_t size, const char *id) {
   snprintf(path, size, "%s/%s.hlapp", APPS_DIR, id);
@@ -240,6 +312,7 @@ static void scan_app_dir(const char *directory) {
       char preferred[256];
       app_package_path(preferred, sizeof(preferred), manifest.id);
       if (strcmp(path, preferred) != 0) continue;
+      load_manifest_icon(path, &manifest);
       // Add to apps list
       app_manifest *updated = realloc(app_state.catalog, (app_state.catalog_count + 1) * sizeof(app_manifest));
       if (updated) {

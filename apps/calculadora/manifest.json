@@ -6,5 +6,6 @@
   "author": "Mongodroid",
   "description": "Calculadora básica",
   "entry": "main.js",
-  "icon": "icon.png"
+  "icon": "icon.png",
+  "tileColor": "ffdf96"
 }

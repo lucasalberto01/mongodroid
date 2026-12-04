@@ -2,5 +2,7 @@
   "id": "gallery",
   "name": "Gallery",
   "type": "module",
-  "entry": "main.js"
+  "entry": "main.js",
+  "icon": "icon.png",
+  "tileColor": "c8eac8"
 }

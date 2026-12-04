@@ -2,5 +2,7 @@
   "id": "mini-http",
   "name": "Mini Postman",
   "type": "module",
-  "entry": "main.js"
+  "entry": "main.js",
+  "icon": "icon.png",
+  "tileColor": "f7c9ae"
 }

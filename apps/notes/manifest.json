@@ -2,5 +2,7 @@
   "id": "notes",
   "name": "Notes",
   "type": "module",
-  "entry": "main.js"
+  "entry": "main.js",
+  "icon": "icon.png",
+  "tileColor": "ffeba8"
 }

@@ -323,13 +323,12 @@ Os pacotes antigos continuam com `rect` e `text`.
 No WSL, rode `bash build/build-doom.sh` para compilar a revisão fixada do
 DoomGeneric em ARM32. No PowerShell, rode
 `.\build\build-app.ps1 -AppPath apps/doom -OutputDir apps` para criar um
-`apps/doom.hlapp` com o executável e a interface JavaScript. Depois de
-atualizar o boot e instalar o pacote, copie um IWAD compatível para
-`/home/doom1.wad`. O pacote não inclui o WAD.
+`apps/doom.hlapp` com o executável, a interface JavaScript e o IWAD do
+DOOM Shareware embutido. Não é necessário copiar um WAD para `/home`.
 
 O app usa `hello:process` para iniciar um auxiliar nativo do próprio pacote.
 O JS cuida dos controles e o motor C entrega pixels por uma superfície
-compartilhada. O limite do pacote é 8 MiB. O protótipo não tem som.
+compartilhada. O limite do pacote é 32 MiB. O protótipo não tem som.
 Em primeiro plano, o Doom recebe atualizações a cada 29 ms; a manutenção
 do sistema continua no intervalo de 250 ms. Auxiliares nativos herdam os privilégios
 do worker; instale pacotes nativos apenas de fontes confiáveis.

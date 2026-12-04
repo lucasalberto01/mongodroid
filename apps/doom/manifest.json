@@ -2,5 +2,7 @@
   "id": "doom",
   "name": "Doom",
   "type": "module",
-  "entry": "main.js"
+  "entry": "main.js",
+  "icon": "icon.png",
+  "tileColor": "e35a42"
 }

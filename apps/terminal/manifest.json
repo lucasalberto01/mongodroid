@@ -2,5 +2,7 @@
   "id": "terminal",
   "name": "Terminal",
   "type": "module",
-  "entry": "main.js"
+  "entry": "main.js",
+  "icon": "icon.png",
+  "tileColor": "2f6b4f"
 }

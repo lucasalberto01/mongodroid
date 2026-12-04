@@ -31,6 +31,19 @@
 #define IMAGE_BOTTOM_MARGIN 76
 #define IMAGE_MAX_EDGE 1600
 #define IMAGE_MAX_FILE_SIZE (32 * 1024 * 1024)
+#define APP_ICON_EDGE 32
+
+int decode_app_icon_png(const unsigned char *encoded, size_t encoded_size, unsigned char *rgba, size_t rgba_capacity) {
+  const size_t required = APP_ICON_EDGE * APP_ICON_EDGE * 4;
+  if (!encoded || !encoded_size || encoded_size > 128 * 1024 || !rgba || rgba_capacity < required) return 0;
+  int width, height, channels;
+  unsigned char *pixels = stbi_load_from_memory(encoded, (int)encoded_size, &width, &height, &channels, 4);
+  if (!pixels) return 0;
+  int valid = width == APP_ICON_EDGE && height == APP_ICON_EDGE;
+  if (valid) memcpy(rgba, pixels, required);
+  stbi_image_free(pixels);
+  return valid;
+}
 
 struct image_dimensions {
   int width, height;
